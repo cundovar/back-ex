@@ -2,67 +2,21 @@
 
 namespace App\Domain\Entity;
 
-use App\Infrastructure\Repository\DoctrineArtworkRepository;
-use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Serializer\Annotation\Groups;
-use Symfony\Component\Validator\Constraints as Assert;
+use App\Domain\ValueObject\ArtworkStatus;
 
-#[ORM\Entity(repositoryClass: DoctrineArtworkRepository::class)]
-#[ORM\Table(name: 'artworks')]
 class Artwork
 {
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
-    #[Groups(['artwork:list', 'artwork:detail', 'rental:detail'])]
     private ?int $id = null;
-
-    #[ORM\Column(length: 255)]
-    #[Assert\NotBlank]
-    #[Groups(['artwork:list', 'artwork:detail'])]
     private string $title;
-
-    #[ORM\Column(type: 'text', nullable: true)]
-    #[Groups(['artwork:detail'])]
     private ?string $description = null;
-
-    #[ORM\Column(length: 500, nullable: true)]
-    #[Groups(['artwork:list', 'artwork:detail'])]
     private ?string $imageUrl = null;
-
-    #[ORM\Column(type: 'decimal', precision: 10, scale: 2)]
-    #[Assert\PositiveOrZero]
-    #[Groups(['artwork:list', 'artwork:detail'])]
     private string $dailyPrice;
-
-    #[ORM\Column(length: 20)]
-    #[Groups(['artwork:list', 'artwork:detail'])]
-    private string $status = 'available';
-
-    #[ORM\ManyToOne(targetEntity: Category1::class)]
-    #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['artwork:list', 'artwork:detail'])]
+    private ArtworkStatus $status = ArtworkStatus::AVAILABLE;
     private Category1 $category1;
-
-    #[ORM\ManyToOne(targetEntity: Category2::class)]
-    #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['artwork:list', 'artwork:detail'])]
     private Category2 $category2;
-
-    #[ORM\Column(nullable: true)]
-    #[Groups(['artwork:detail'])]
-    private ?int $qualityScore = null;
-
-    #[ORM\Column(type: 'json', nullable: true)]
-    #[Groups(['artwork:detail'])]
-    private ?array $qualityIssues = null;
-
-    #[ORM\Column(type: 'json', nullable: true)]
-    #[Groups(['artwork:detail'])]
+    private ?array $qualityAnalysis = null;
     private ?array $qualitySuggestions = null;
-
-    #[ORM\Column]
-    #[Groups(['artwork:detail'])]
+    private ?string $qualitySource = null;
     private \DateTimeImmutable $createdAt;
 
     public function __construct()
@@ -119,12 +73,12 @@ class Artwork
         return $this;
     }
 
-    public function getStatus(): string
+    public function getStatus(): ArtworkStatus
     {
         return $this->status;
     }
 
-    public function setStatus(string $status): self
+    public function setStatus(ArtworkStatus $status): self
     {
         $this->status = $status;
         return $this;
@@ -152,25 +106,14 @@ class Artwork
         return $this;
     }
 
-    public function getQualityScore(): ?int
+    public function getQualityAnalysis(): ?array
     {
-        return $this->qualityScore;
+        return $this->qualityAnalysis;
     }
 
-    public function setQualityScore(?int $qualityScore): self
+    public function setQualityAnalysis(?array $qualityAnalysis): self
     {
-        $this->qualityScore = $qualityScore;
-        return $this;
-    }
-
-    public function getQualityIssues(): ?array
-    {
-        return $this->qualityIssues;
-    }
-
-    public function setQualityIssues(?array $qualityIssues): self
-    {
-        $this->qualityIssues = $qualityIssues;
+        $this->qualityAnalysis = $qualityAnalysis;
         return $this;
     }
 
@@ -182,6 +125,17 @@ class Artwork
     public function setQualitySuggestions(?array $qualitySuggestions): self
     {
         $this->qualitySuggestions = $qualitySuggestions;
+        return $this;
+    }
+
+    public function getQualitySource(): ?string
+    {
+        return $this->qualitySource;
+    }
+
+    public function setQualitySource(?string $qualitySource): self
+    {
+        $this->qualitySource = $qualitySource;
         return $this;
     }
 

@@ -8,18 +8,21 @@ use App\Domain\Repository\RentalRepositoryInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 #[Route('/api/admin/rentals')]
 class AdminRentalController extends AbstractController
 {
     #[Route('', methods: ['GET'])]
-    public function list(RentalRepositoryInterface $repo): JsonResponse
+    public function list(RentalRepositoryInterface $repo, NormalizerInterface $normalizer): JsonResponse
     {
-        return $this->json($repo->findAll(), 200, [], ['groups' => 'rental:list']);
+        return new JsonResponse(
+            $normalizer->normalize($repo->findAll(), 'json', ['view' => 'list'])
+        );
     }
 
     #[Route('/{id}/approve', methods: ['POST'])]
-    public function approve(int $id, ApproveRentalUseCase $useCase): JsonResponse
+    public function approve(int $id, ApproveRentalUseCase $useCase, NormalizerInterface $normalizer): JsonResponse
     {
         try {
             $rental = $useCase->execute($id);
@@ -27,11 +30,13 @@ class AdminRentalController extends AbstractController
             return $this->json(['error' => $e->getMessage()], 404);
         }
 
-        return $this->json($rental, 200, [], ['groups' => 'rental:detail']);
+        return new JsonResponse(
+            $normalizer->normalize($rental, 'json', ['view' => 'detail'])
+        );
     }
 
     #[Route('/{id}/reject', methods: ['POST'])]
-    public function reject(int $id, RejectRentalUseCase $useCase): JsonResponse
+    public function reject(int $id, RejectRentalUseCase $useCase, NormalizerInterface $normalizer): JsonResponse
     {
         try {
             $rental = $useCase->execute($id);
@@ -39,6 +44,8 @@ class AdminRentalController extends AbstractController
             return $this->json(['error' => $e->getMessage()], 404);
         }
 
-        return $this->json($rental, 200, [], ['groups' => 'rental:detail']);
+        return new JsonResponse(
+            $normalizer->normalize($rental, 'json', ['view' => 'detail'])
+        );
     }
 }

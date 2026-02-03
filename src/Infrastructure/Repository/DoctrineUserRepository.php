@@ -23,4 +23,11 @@ class DoctrineUserRepository extends ServiceEntityRepository implements UserRepo
     {
         return $this->find($id);
     }
+
+    public function save(User $user): void
+    {
+        $em = $this->getEntityManager();
+        $em->persist($user);
+        $em->flush();
+    }
 }

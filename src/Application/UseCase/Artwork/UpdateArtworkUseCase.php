@@ -2,16 +2,17 @@
 
 namespace App\Application\UseCase\Artwork;
 
-use App\Domain\Entity\Category1;
-use App\Domain\Entity\Category2;
+use App\Application\Port\ArtworkQualityCheckerInterface;
 use App\Domain\Repository\ArtworkRepositoryInterface;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Domain\Repository\CategoryRepositoryInterface;
+use App\Domain\ValueObject\ArtworkStatus;
 
 class UpdateArtworkUseCase
 {
     public function __construct(
         private ArtworkRepositoryInterface $artworkRepository,
-        private EntityManagerInterface $em
+        private CategoryRepositoryInterface $categoryRepository,
+        private ArtworkQualityCheckerInterface $qualityChecker
     ) {
     }
 
@@ -35,21 +36,37 @@ class UpdateArtworkUseCase
             $artwork->setDailyPrice((string) $data['daily_price']);
         }
         if (array_key_exists('status', $data)) {
-            $artwork->setStatus($data['status']);
+            try {
+                $statusEnum = ArtworkStatus::from((string) $data['status']);
+            } catch (\ValueError $e) {
+                throw new \InvalidArgumentException('Invalid status.');
+            }
+            $artwork->setStatus($statusEnum);
         }
         if (array_key_exists('category1_id', $data)) {
-            $category1 = $this->em->getRepository(Category1::class)->find((int) $data['category1_id']);
+            $category1 = $this->categoryRepository->getCategory1ById((int) $data['category1_id']);
             if (!$category1) {
                 throw new \InvalidArgumentException('Invalid category1');
             }
             $artwork->setCategory1($category1);
         }
         if (array_key_exists('category2_id', $data)) {
-            $category2 = $this->em->getRepository(Category2::class)->find((int) $data['category2_id']);
+            $category2 = $this->categoryRepository->getCategory2ById((int) $data['category2_id']);
             if (!$category2) {
                 throw new \InvalidArgumentException('Invalid category2');
             }
             $artwork->setCategory2($category2);
+        }
+
+        try {
+            $quality = $this->qualityChecker->check($artwork);
+            $artwork->setQualityAnalysis($quality['analysis'] ?? null);
+            $artwork->setQualitySuggestions($quality['suggestions'] ?? null);
+            $artwork->setQualitySource($quality['source'] ?? 'fallback');
+        } catch (\Throwable $e) {
+            $artwork->setQualityAnalysis(['text' => 'MCP indisponible.', 'image' => 'Analyse impossible.']);
+            $artwork->setQualitySuggestions(['Reessayez plus tard']);
+            $artwork->setQualitySource('error');
         }
 
         $this->artworkRepository->save($artwork);

@@ -2,39 +2,12 @@
 
 namespace App\Domain\Entity;
 
-use App\Infrastructure\Repository\DoctrineUserRepository;
-use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
-use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Serializer\Annotation\Groups;
-use Symfony\Component\Validator\Constraints as Assert;
-
-#[ORM\Entity(repositoryClass: DoctrineUserRepository::class)]
-#[ORM\Table(name: 'users')]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User
 {
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
-    #[Groups(['user:detail', 'rental:detail'])]
     private ?int $id = null;
-
-    #[ORM\Column(length: 180, unique: true)]
-    #[Assert\NotBlank]
-    #[Assert\Email]
-    #[Groups(['user:detail', 'rental:detail'])]
     private string $email;
-
-    #[ORM\Column]
-    #[Assert\NotBlank]
     private string $password;
-
-    #[ORM\Column(type: 'json')]
-    #[Groups(['user:detail'])]
     private array $roles = ['ROLE_USER'];
-
-    #[ORM\Column]
-    #[Groups(['user:detail'])]
     private \DateTimeImmutable $createdAt;
 
     public function __construct()
@@ -58,11 +31,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getUserIdentifier(): string
-    {
-        return $this->email;
-    }
-
     public function getPassword(): string
     {
         return $this->password;
@@ -76,22 +44,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getRoles(): array
     {
-        $roles = $this->roles;
-        if (!in_array('ROLE_USER', $roles, true)) {
-            $roles[] = 'ROLE_USER';
-        }
-
-        return $roles;
+        return $this->roles;
     }
 
     public function setRoles(array $roles): self
     {
         $this->roles = $roles;
         return $this;
-    }
-
-    public function eraseCredentials(): void
-    {
     }
 
     public function getCreatedAt(): \DateTimeImmutable

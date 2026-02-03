@@ -2,44 +2,59 @@
 
 namespace App\Application\UseCase\Artwork;
 
+use App\Application\Port\ArtworkQualityCheckerInterface;
 use App\Domain\Entity\Artwork;
-use App\Domain\Entity\Category1;
-use App\Domain\Entity\Category2;
 use App\Domain\Repository\ArtworkRepositoryInterface;
+use App\Domain\Repository\CategoryRepositoryInterface;
 use App\Domain\ValueObject\ArtworkStatus;
-use Doctrine\ORM\EntityManagerInterface;
 
 class CreateArtworkUseCase
 {
     public function __construct(
         private ArtworkRepositoryInterface $artworkRepository,
-        private EntityManagerInterface $em
+        private CategoryRepositoryInterface $categoryRepository,
+        private ArtworkQualityCheckerInterface $qualityChecker
     ) {
     }
 
     public function execute(array $data): Artwork
     {
-        foreach (['title', 'daily_price', 'category1_id', 'category2_id'] as $field) {
-            if (empty($data[$field])) {
-                throw new \InvalidArgumentException(sprintf('Missing field: %s', $field));
-            }
+        if (empty($data['title']) || empty($data['daily_price'])) {
+            throw new \InvalidArgumentException('Title and daily_price are required.');
         }
 
-        $category1 = $this->em->getRepository(Category1::class)->find((int) $data['category1_id']);
-        $category2 = $this->em->getRepository(Category2::class)->find((int) $data['category2_id']);
+        $cat1 = $this->categoryRepository->getCategory1ById($data['category1_id'] ?? 0);
+        $cat2 = $this->categoryRepository->getCategory2ById($data['category2_id'] ?? 0);
 
-        if (!$category1 || !$category2) {
-            throw new \InvalidArgumentException('Invalid category');
+        if (!$cat1 || !$cat2) {
+            throw new \InvalidArgumentException('Invalid category.');
         }
 
+        $status = $data['status'] ?? ArtworkStatus::AVAILABLE->value;
+        try {
+            $statusEnum = ArtworkStatus::from((string) $status);
+        } catch (\ValueError $e) {
+            throw new \InvalidArgumentException('Invalid status.');
+        }
         $artwork = new Artwork();
         $artwork->setTitle($data['title']);
         $artwork->setDescription($data['description'] ?? null);
         $artwork->setImageUrl($data['image_url'] ?? null);
         $artwork->setDailyPrice((string) $data['daily_price']);
-        $artwork->setStatus($data['status'] ?? ArtworkStatus::AVAILABLE);
-        $artwork->setCategory1($category1);
-        $artwork->setCategory2($category2);
+        $artwork->setStatus($statusEnum);
+        $artwork->setCategory1($cat1);
+        $artwork->setCategory2($cat2);
+
+        try {
+            $quality = $this->qualityChecker->check($artwork);
+            $artwork->setQualityAnalysis($quality['analysis'] ?? null);
+            $artwork->setQualitySuggestions($quality['suggestions'] ?? null);
+            $artwork->setQualitySource($quality['source'] ?? 'fallback');
+        } catch (\Throwable $e) {
+            $artwork->setQualityAnalysis(['text' => 'MCP indisponible.', 'image' => 'Analyse impossible.']);
+            $artwork->setQualitySuggestions(['Reessayez plus tard']);
+            $artwork->setQualitySource('error');
+        }
 
         $this->artworkRepository->save($artwork);
 

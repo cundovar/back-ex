@@ -8,6 +8,7 @@ use App\Domain\Repository\ArtworkRepositoryInterface;
 use App\Domain\Repository\RentalRepositoryInterface;
 use App\Domain\Service\AvailabilityPolicy;
 use App\Domain\Service\PriceCalculator;
+use App\Domain\ValueObject\RentalStatus;
 
 class CreateRentalUseCase
 {
@@ -49,7 +50,7 @@ class CreateRentalUseCase
         $rental->setUser($user);
         $rental->setStartAt($startAt);
         $rental->setEndAt($endAt);
-        $rental->setStatus('pending');
+        $rental->setStatus(RentalStatus::PENDING);
         $rental->setTotalPrice($this->priceCalculator->calculateTotal($artwork->getDailyPrice(), $startAt, $endAt));
 
         $this->rentalRepository->save($rental);
