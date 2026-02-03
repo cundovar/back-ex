@@ -2,51 +2,17 @@
 
 namespace App\Domain\Entity;
 
-use App\Infrastructure\Repository\DoctrineRentalRepository;
-use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Serializer\Annotation\Groups;
-use Symfony\Component\Validator\Constraints as Assert;
+use App\Domain\ValueObject\RentalStatus;
 
-#[ORM\Entity(repositoryClass: DoctrineRentalRepository::class)]
-#[ORM\Table(name: 'rentals')]
 class Rental
 {
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
-    #[Groups(['rental:list', 'rental:detail'])]
     private ?int $id = null;
-
-    #[ORM\ManyToOne(targetEntity: Artwork::class)]
-    #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['rental:list', 'rental:detail'])]
     private Artwork $artwork;
-
-    #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['rental:detail'])]
     private User $user;
-
-    #[ORM\Column(type: 'date')]
-    #[Assert\NotNull]
-    #[Groups(['rental:list', 'rental:detail'])]
-    private \DateTimeInterface $startAt;
-
-    #[ORM\Column(type: 'date')]
-    #[Assert\NotNull]
-    #[Groups(['rental:list', 'rental:detail'])]
-    private \DateTimeInterface $endAt;
-
-    #[ORM\Column(length: 20)]
-    #[Groups(['rental:list', 'rental:detail'])]
-    private string $status = 'pending';
-
-    #[ORM\Column(type: 'decimal', precision: 10, scale: 2)]
-    #[Groups(['rental:list', 'rental:detail'])]
+    private \DateTimeImmutable $startAt;
+    private \DateTimeImmutable $endAt;
+    private RentalStatus $status = RentalStatus::PENDING;
     private string $totalPrice;
-
-    #[ORM\Column]
-    #[Groups(['rental:detail'])]
     private \DateTimeImmutable $createdAt;
 
     public function __construct()
@@ -81,34 +47,34 @@ class Rental
         return $this;
     }
 
-    public function getStartAt(): \DateTimeInterface
+    public function getStartAt(): \DateTimeImmutable
     {
         return $this->startAt;
     }
 
-    public function setStartAt(\DateTimeInterface $startAt): self
+    public function setStartAt(\DateTimeImmutable $startAt): self
     {
         $this->startAt = $startAt;
         return $this;
     }
 
-    public function getEndAt(): \DateTimeInterface
+    public function getEndAt(): \DateTimeImmutable
     {
         return $this->endAt;
     }
 
-    public function setEndAt(\DateTimeInterface $endAt): self
+    public function setEndAt(\DateTimeImmutable $endAt): self
     {
         $this->endAt = $endAt;
         return $this;
     }
 
-    public function getStatus(): string
+    public function getStatus(): RentalStatus
     {
         return $this->status;
     }
 
-    public function setStatus(string $status): self
+    public function setStatus(RentalStatus $status): self
     {
         $this->status = $status;
         return $this;

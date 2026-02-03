@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                  https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Domain\Entity\Artwork" table="artworks">
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO"/>
+        </id>
+
+        <field name="title" type="string" length="255" nullable="false"/>
+        <field name="description" type="text" nullable="true"/>
+        <field name="imageUrl" type="string" length="500" nullable="true" column="image_url"/>
+        <field name="dailyPrice" type="decimal" precision="10" scale="2" column="daily_price"/>
+        <field name="status" type="string" length="20" enum-type="App\Domain\ValueObject\ArtworkStatus"/>
+        <field name="qualityAnalysis" type="json" nullable="true" column="quality_analysis"/>
+        <field name="qualitySuggestions" type="json" nullable="true" column="quality_suggestions"/>
+        <field name="qualitySource" type="string" length="20" nullable="true" column="quality_source"/>
+        <field name="createdAt" type="datetime_immutable" column="created_at"/>
+
+        <many-to-one field="category1" target-entity="App\Domain\Entity\Category1">
+            <join-column name="category1_id" referenced-column-name="id" nullable="false"/>
+        </many-to-one>
+
+        <many-to-one field="category2" target-entity="App\Domain\Entity\Category2">
+            <join-column name="category2_id" referenced-column-name="id" nullable="false"/>
+        </many-to-one>
+    </entity>
+</doctrine-mapping>

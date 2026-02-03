@@ -2,10 +2,11 @@
 
 namespace App\Infrastructure\Client;
 
+use App\Application\Port\ArtworkQualityCheckerInterface;
 use App\Domain\Entity\Artwork;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-class ArtworkQualityClient
+class ArtworkQualityClient implements ArtworkQualityCheckerInterface
 {
     public function __construct(
         private HttpClientInterface $httpClient,

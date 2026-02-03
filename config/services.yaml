@@ -20,6 +20,10 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+        exclude:
+            - '../src/Domain/Entity/'
+            - '../src/Kernel.php'
+            - '../src/Infrastructure/Security/SecurityUser.php'
 
     App\Infrastructure\Client\ArtworkQualityClient:
         arguments:
@@ -32,6 +36,12 @@ services:
     App\Domain\Repository\ArtworkRepositoryInterface: '@App\Infrastructure\Repository\DoctrineArtworkRepository'
     App\Domain\Repository\RentalRepositoryInterface: '@App\Infrastructure\Repository\DoctrineRentalRepository'
     App\Domain\Repository\UserRepositoryInterface: '@App\Infrastructure\Repository\DoctrineUserRepository'
+    App\Domain\Repository\CategoryRepositoryInterface: '@App\Infrastructure\Repository\DoctrineCategoryRepository'
+
+    App\Application\Port\ArtworkQualityCheckerInterface:
+        alias: App\Infrastructure\Client\ArtworkQualityClient
+
+    App\Infrastructure\Security\AppUserProvider: ~
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

@@ -3,7 +3,7 @@
 namespace App\Infrastructure\Controller\Admin;
 
 use App\Domain\Entity\Category1;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Domain\Repository\CategoryRepositoryInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,14 +13,18 @@ use Symfony\Component\Routing\Annotation\Route;
 class AdminCategory1Controller extends AbstractController
 {
     #[Route('', methods: ['GET'])]
-    public function list(EntityManagerInterface $em): JsonResponse
+    public function list(CategoryRepositoryInterface $repo): JsonResponse
     {
-        $categories = $em->getRepository(Category1::class)->findAll();
-        return $this->json($categories, 200, [], ['groups' => 'artwork:detail']);
+        $categories = array_map(
+            fn (Category1 $category) => ['id' => $category->getId(), 'name' => $category->getName()],
+            $repo->findAllCategory1()
+        );
+
+        return $this->json($categories);
     }
 
     #[Route('', methods: ['POST'])]
-    public function create(Request $request, EntityManagerInterface $em): JsonResponse
+    public function create(Request $request, CategoryRepositoryInterface $repo): JsonResponse
     {
         $data = json_decode($request->getContent(), true) ?? [];
         if (empty($data['name'])) {
@@ -29,16 +33,15 @@ class AdminCategory1Controller extends AbstractController
 
         $category = new Category1();
         $category->setName($data['name']);
-        $em->persist($category);
-        $em->flush();
+        $repo->saveCategory1($category);
 
-        return $this->json($category, 201, [], ['groups' => 'artwork:detail']);
+        return $this->json(['id' => $category->getId(), 'name' => $category->getName()], 201);
     }
 
     #[Route('/{id}', methods: ['PATCH'])]
-    public function update(int $id, Request $request, EntityManagerInterface $em): JsonResponse
+    public function update(int $id, Request $request, CategoryRepositoryInterface $repo): JsonResponse
     {
-        $category = $em->getRepository(Category1::class)->find($id);
+        $category = $repo->getCategory1ById($id);
         if (!$category) {
             return $this->json(['error' => 'Not found'], 404);
         }
@@ -48,21 +51,20 @@ class AdminCategory1Controller extends AbstractController
             $category->setName($data['name']);
         }
 
-        $em->flush();
+        $repo->saveCategory1($category);
 
-        return $this->json($category, 200, [], ['groups' => 'artwork:detail']);
+        return $this->json(['id' => $category->getId(), 'name' => $category->getName()]);
     }
 
     #[Route('/{id}', methods: ['DELETE'])]
-    public function delete(int $id, EntityManagerInterface $em): JsonResponse
+    public function delete(int $id, CategoryRepositoryInterface $repo): JsonResponse
     {
-        $category = $em->getRepository(Category1::class)->find($id);
+        $category = $repo->getCategory1ById($id);
         if (!$category) {
             return $this->json(['error' => 'Not found'], 404);
         }
 
-        $em->remove($category);
-        $em->flush();
+        $repo->removeCategory1($category);
 
         return $this->json(null, 204);
     }

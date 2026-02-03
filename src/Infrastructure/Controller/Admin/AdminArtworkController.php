@@ -3,44 +3,49 @@
 namespace App\Infrastructure\Controller\Admin;
 
 use App\Application\UseCase\Artwork\CreateArtworkUseCase;
+use App\Application\UseCase\Artwork\DeleteArtworkUseCase;
 use App\Application\UseCase\Artwork\UpdateArtworkUseCase;
-use App\Domain\ValueObject\QualityScore;
-use App\Infrastructure\Client\ArtworkQualityClient;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Domain\Repository\ArtworkRepositoryInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 #[Route('/api/admin/artworks')]
 class AdminArtworkController extends AbstractController
 {
-    #[Route('', methods: ['GET'])]
-    public function list(EntityManagerInterface $em): JsonResponse
-    {
-        $artworks = $em->getRepository(\App\Domain\Entity\Artwork::class)->findAll();
+    public function __construct(
+        private ArtworkRepositoryInterface $artworkRepository,
+        private NormalizerInterface $normalizer
+    ) {}
 
-        return $this->json($artworks, 200, [], ['groups' => 'artwork:detail']);
+    #[Route('', methods: ['GET'])]
+    public function list(): JsonResponse
+    {
+        $artworks = $this->artworkRepository->findAll();
+
+        return new JsonResponse(
+            $this->normalizer->normalize($artworks, 'json', ['view' => 'detail'])
+        );
     }
 
     #[Route('/{id}', methods: ['GET'])]
-    public function show(int $id, EntityManagerInterface $em): JsonResponse
+    public function show(int $id): JsonResponse
     {
-        $artwork = $em->getRepository(\App\Domain\Entity\Artwork::class)->find($id);
+        $artwork = $this->artworkRepository->getById($id);
         if (!$artwork) {
             return $this->json(['error' => 'Not found'], 404);
         }
 
-        return $this->json($artwork, 200, [], ['groups' => 'artwork:detail']);
+        return new JsonResponse(
+            $this->normalizer->normalize($artwork, 'json', ['view' => 'detail'])
+        );
     }
 
     #[Route('', methods: ['POST'])]
-    public function create(
-        Request $request,
-        CreateArtworkUseCase $useCase,
-        ArtworkQualityClient $qualityClient,
-        EntityManagerInterface $em
-    ): JsonResponse {
+    public function create(Request $request, CreateArtworkUseCase $useCase): JsonResponse
+    {
         $data = json_decode($request->getContent(), true) ?? [];
 
         try {
@@ -49,29 +54,15 @@ class AdminArtworkController extends AbstractController
             return $this->json(['error' => $e->getMessage()], 400);
         }
 
-        try {
-            $quality = $qualityClient->check($artwork);
-            $artwork->setQualityScore(QualityScore::clamp($quality['score'] ?? null));
-            $artwork->setQualityIssues($quality['issues'] ?? null);
-            $artwork->setQualitySuggestions($quality['suggestions'] ?? null);
-        } catch (\Throwable $e) {
-            $artwork->setQualityScore(null);
-            $artwork->setQualityIssues(['MCP indisponible']);
-            $artwork->setQualitySuggestions(['Reessayez plus tard']);
-        }
-        $em->flush();
-
-        return $this->json($artwork, 201, [], ['groups' => 'artwork:detail']);
+        return new JsonResponse(
+            $this->normalizer->normalize($artwork, 'json', ['view' => 'detail']),
+            201
+        );
     }
 
     #[Route('/{id}', methods: ['PATCH'])]
-    public function update(
-        int $id,
-        Request $request,
-        UpdateArtworkUseCase $useCase,
-        ArtworkQualityClient $qualityClient,
-        EntityManagerInterface $em
-    ): JsonResponse {
+    public function update(int $id, Request $request, UpdateArtworkUseCase $useCase): JsonResponse
+    {
         $data = json_decode($request->getContent(), true) ?? [];
 
         try {
@@ -80,31 +71,19 @@ class AdminArtworkController extends AbstractController
             return $this->json(['error' => $e->getMessage()], 404);
         }
 
-        try {
-            $quality = $qualityClient->check($artwork);
-            $artwork->setQualityScore(QualityScore::clamp($quality['score'] ?? null));
-            $artwork->setQualityIssues($quality['issues'] ?? null);
-            $artwork->setQualitySuggestions($quality['suggestions'] ?? null);
-        } catch (\Throwable $e) {
-            $artwork->setQualityScore(null);
-            $artwork->setQualityIssues(['MCP indisponible']);
-            $artwork->setQualitySuggestions(['Reessayez plus tard']);
-        }
-        $em->flush();
-
-        return $this->json($artwork, 200, [], ['groups' => 'artwork:detail']);
+        return new JsonResponse(
+            $this->normalizer->normalize($artwork, 'json', ['view' => 'detail'])
+        );
     }
 
     #[Route('/{id}', methods: ['DELETE'])]
-    public function delete(int $id, EntityManagerInterface $em): JsonResponse
+    public function delete(int $id, DeleteArtworkUseCase $useCase): JsonResponse
     {
-        $artwork = $em->getRepository(\App\Domain\Entity\Artwork::class)->find($id);
-        if (!$artwork) {
-            return $this->json(['error' => 'Not found'], 404);
+        try {
+            $useCase->execute($id);
+        } catch (\InvalidArgumentException $e) {
+            return $this->json(['error' => $e->getMessage()], 404);
         }
-
-        $em->remove($artwork);
-        $em->flush();
 
         return $this->json(null, 204);
     }

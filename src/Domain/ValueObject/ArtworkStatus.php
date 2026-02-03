@@ -2,14 +2,9 @@
 
 namespace App\Domain\ValueObject;
 
-final class ArtworkStatus
+enum ArtworkStatus: string
 {
-    public const AVAILABLE = 'available';
-    public const MAINTENANCE = 'maintenance';
-    public const ARCHIVED = 'archived';
-
-    public static function all(): array
-    {
-        return [self::AVAILABLE, self::MAINTENANCE, self::ARCHIVED];
-    }
+    case AVAILABLE = 'available';
+    case MAINTENANCE = 'maintenance';
+    case ARCHIVED = 'archived';
 }

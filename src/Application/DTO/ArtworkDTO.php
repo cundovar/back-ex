@@ -13,9 +13,9 @@ class ArtworkDTO
         public readonly string $status,
         public readonly int $category1Id,
         public readonly int $category2Id,
-        public readonly ?int $qualityScore,
-        public readonly ?array $qualityIssues,
-        public readonly ?array $qualitySuggestions
+        public readonly ?array $qualityAnalysis,
+        public readonly ?array $qualitySuggestions,
+        public readonly ?string $qualitySource
     ) {
     }
 }
